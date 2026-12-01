@@ -263,12 +263,13 @@ def _clamp_int(raw_value, default_val, min_val, max_val):
     return max(min_val, min(parsed, max_val))
 
 
+@app.route("/")
 @app.route("/index.html")
 @app.route("/embed-demo.html")
 @app.route("/scenarios.html")
 @app.route("/widget.js")
 def frontend():
-    return send_from_directory(BASE_DIR, request.path.lstrip("/"))
+    return send_from_directory(BASE_DIR, request.path.lstrip("/") or "index.html")
 
 
 @app.route("/ini/<filename>")
@@ -277,7 +278,7 @@ def frontend_data(filename):
     return send_from_directory(os.path.join(BASE_DIR, request.path.split("/")[1]), filename)
 
 
-@app.route("/")
+@app.route("/api")
 def index():
     return jsonify(
         {
