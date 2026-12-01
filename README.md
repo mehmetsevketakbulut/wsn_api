@@ -2,7 +2,7 @@
 
 Web-based routing decision and topology analysis panel built on **Fairy-Stockfish Largeboard** and **Flask**. Topologies are modeled as board variants (FEN + `.ini` rules), evaluated via UCI search (`go depth` and `go mate`), filtered against a Centipawn (CP) threshold, and exported as JSON or PDF reports.
 
-- **Live Application:** [https://oldchess.vercel.app/](https://oldchess.vercel.app/)
+- **Live Application:** [https://wsn-api-ochre.vercel.app/](https://wsn-api-ochre.vercel.app/)
 
 ---
 
@@ -33,7 +33,7 @@ Web-based routing decision and topology analysis panel built on **Fairy-Stockfis
 ├── scenarios.html            # Custom FEN scenario management
 ├── test_live.html             # Manual browser harness for the decision API
 ├── test_payload.json          # Example decision API request body
-├── vercel.json                # API routing and cache headers on Vercel
+├── vercel.json                # Response headers on Vercel
 └── widget.js                  # Loads the visualizer iframe into a host page
 ```
 
@@ -82,7 +82,7 @@ Open [the local application](http://localhost:5000/index.html). On Windows, plac
 
 ## Embedding the Visualizer
 
-Open the [live embed demo](https://oldchess.vercel.app/embed-demo.html) after deploying this revision, or open the [local embed demo](http://localhost:5000/embed-demo.html) while Flask is running. The script widget starts in English with Shatranj. The direct iframe starts in Turkish with Capablanca. Use the **Best Next Move** button in either example to try the embedded engine controls.
+Open the [live embed demo](https://wsn-api-ochre.vercel.app/embed-demo.html), or open the [local embed demo](http://localhost:5000/embed-demo.html) while Flask is running. The script widget starts in English with Shatranj. The direct iframe starts in Turkish with Capablanca. Use the **Best Next Move** button in either example to try the embedded engine controls.
 
 ### Script widget
 
@@ -90,7 +90,7 @@ Paste the container and script into the host page. Set `data-target` to the cont
 
 ```html
 <div id="decision-widget"></div>
-<script src="https://oldchess.vercel.app/widget.js"
+<script src="https://wsn-api-ochre.vercel.app/widget.js"
         data-target="decision-widget"
         data-variant="shatranj"
         data-lang="en"
@@ -100,7 +100,7 @@ Paste the container and script into the host page. Set `data-target` to the cont
 ### Direct iframe
 
 ```html
-<iframe src="https://oldchess.vercel.app/index.html?embed=1&amp;variant=capablanca&amp;lang=tr"
+<iframe src="https://wsn-api-ochre.vercel.app/index.html?embed=1&amp;variant=capablanca&amp;lang=tr"
         title="Capablanca topology visualizer"
         width="100%" height="760" loading="lazy"></iframe>
 ```

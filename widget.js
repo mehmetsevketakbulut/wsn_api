@@ -2,7 +2,7 @@
  * Embeddable Widget Loader for Autonomous Decision & Topology Visualizer System.
  * Usage:
  *   <div id="decision-widget"></div>
- *   <script src="https://oldchess.vercel.app/widget.js"
+ *   <script src="https://wsn-api-ochre.vercel.app/widget.js"
  *           data-target="decision-widget"
  *           data-variant="shatranj"
  *           data-lang="en"
@@ -24,7 +24,7 @@
     var height = scriptEl.getAttribute("data-height") || "760px";
     var width = scriptEl.getAttribute("data-width") || "100%";
 
-    var origin = "https://oldchess.vercel.app";
+    var origin = "https://wsn-api-ochre.vercel.app";
     try {
         if (scriptEl.src) {
             var parsed = new URL(scriptEl.src, window.location.href);
