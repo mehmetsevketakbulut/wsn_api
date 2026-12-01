@@ -2,10 +2,20 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
     { "source": "/lang/(.*)", "destination": "/lang/$1" },
+    { "source": "/ini/(.*)", "destination": "/ini/$1" },
+    { "source": "/widget.js", "destination": "/widget.js" },
+    { "source": "/embed-demo.html", "destination": "/embed-demo.html" },
     { "source": "/scenarios.html", "destination": "/scenarios.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/widget.js",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

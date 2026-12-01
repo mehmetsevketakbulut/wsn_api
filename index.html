@@ -511,7 +511,27 @@ const API_BASE = (window.location.protocol.startsWith("http"))
 // =========================================================================
 // UNIFIED i18n SYSTEM — Single lang/lang.json catalog
 // =========================================================================
-let currentLang = localStorage.getItem("app_lang") || "en";
+const embedParams = new URLSearchParams(window.location.search);
+const isEmbedded = embedParams.get("embed") === "1";
+const embedLanguage = isEmbedded ? embedParams.get("lang") : null;
+const presetFiles = new Map([
+    ["standard", "standard_chess.ini"],
+    ["shatranj", "shatranj.ini"],
+    ["capablanca", "capablanca.ini"],
+    ["crazyhouse", "crazyhouse.ini"],
+    ["xiangqi", "xiangqi.ini"]
+]);
+function readStorage(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+let currentLang = ["en", "tr"].includes(embedLanguage)
+    ? embedLanguage
+    : readStorage("app_lang") || "en";
 let langCatalog = {};
 
 async function loadLanguageCatalog(lang = currentLang) {
@@ -522,7 +542,7 @@ async function loadLanguageCatalog(lang = currentLang) {
             langCatalog = await resp.json();
         }
         currentLang = lang;
-        localStorage.setItem("app_lang", lang);
+        if (!isEmbedded) localStorage.setItem("app_lang", lang);
         document.documentElement.lang = lang;
         applyTranslations();
     } catch (err) {
@@ -1210,7 +1230,7 @@ function handleSquareClick(event) {
     }
 }
 
-function applyVariantConfig(iniContent) {
+function applyVariantConfig(iniContent, preserveFenTurn = false) {
     if (typeof stopAutoSimulation === "function") stopAutoSimulation();
     activeIniContent = iniContent;
     const variant = parseVariantIni(activeIniContent);
@@ -1222,8 +1242,8 @@ function applyVariantConfig(iniContent) {
 
     if (variant.startFen) {
         const userColor = isBoardFlipped ? "b" : "w";
-        activeTurn = userColor;
-        activeFen = updateFenTurn(variant.startFen, userColor);
+        activeFen = preserveFenTurn ? variant.startFen : updateFenTurn(variant.startFen, userColor);
+        activeTurn = activeFen.trim().split(/\s+/)[1] === "b" ? "b" : "w";
 
         fenHistory = [activeFen];
         moveHistoryList = [];
@@ -1243,25 +1263,27 @@ function applyVariantConfig(iniContent) {
     updateVariantPanel(variant);
 }
 
-function handleVariantDropdownChange() {
+async function handleVariantDropdownChange(initialFen) {
     const selectedValue = document.getElementById("variant-dropdown").value;
-    if (selectedValue === "standard") {
-        const ini = `[chess:chess]\nstartFen = rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\nmaxRank = 8\nmaxFile = 8`;
-        applyVariantConfig(ini);
-    } else if (selectedValue === "shatranj") {
-        const ini = `[shatranj_nizami:shatranj]\n# Shatranj - Historical 9th-century position\nstartFen = 6k1/5R2/7R/4N1Q1/8/1qn5/r2r4/2K5 w - - 0 1\nmaxRank = 8\nmaxFile = 8`;
-        applyVariantConfig(ini);
-    } else if (selectedValue === "capablanca") {
-        const ini = `[capablanca:capablanca]\n# Capablanca Chess - 10x8 Extended Grid\nstartFen = rnabqkbcnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNABQKBCNR w KQkq - 0 1\nmaxRank = 8\nmaxFile = 10`;
-        applyVariantConfig(ini);
-    } else if (selectedValue === "crazyhouse") {
-        const ini = `[crazyhouse:crazyhouse]\n# Crazyhouse - Captured pieces can be dropped back\nstartFen = rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1\nmaxRank = 8\nmaxFile = 8\ndrop = true`;
-        applyVariantConfig(ini);
-    } else if (selectedValue === "xiangqi") {
-        const ini = `[xiangqi:xiangqi]\n# Xiangqi - Chinese Chess 10x9\nstartFen = rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1\nmaxRank = 10\nmaxFile = 9`;
-        applyVariantConfig(ini);
+    if (presetFiles.has(selectedValue)) {
+        try {
+            const response = await fetch(`/ini/${presetFiles.get(selectedValue)}`);
+            if (!response.ok) throw new Error(response.statusText);
+            let ini = await response.text();
+            if (document.getElementById("variant-dropdown").value !== selectedValue) return;
+            const hasInitialFen = typeof initialFen === "string" && /^[A-Za-z0-9/+~\[\]_-]+ [wb](?: [A-Za-z0-9_-]+){4}$/.test(initialFen);
+            if (hasInitialFen) {
+                ini = ini.replace(/^startFen\s*=.*$/m, () => `startFen = ${initialFen}`);
+            }
+            applyVariantConfig(ini, hasInitialFen);
+        } catch (error) {
+            console.error("Unable to load variant configuration", error);
+            if (document.getElementById("variant-dropdown").value === selectedValue) {
+                document.getElementById("fen-display").textContent = t("startfen_not_found");
+            }
+        }
     } else if (selectedValue && selectedValue.startsWith("custom_")) {
-        const saved = JSON.parse(localStorage.getItem("saved_scenarios") || "[]");
+        const saved = JSON.parse(readStorage("saved_scenarios") || "[]");
         const scenario = saved.find(s => s.id === selectedValue);
         if (scenario) {
             const PARENT_VARIANT_MAP = {
@@ -1287,7 +1309,7 @@ function loadSavedScenariosIntoDropdown() {
     const existingGroup = document.getElementById("optgroup-custom-scenarios");
     if (existingGroup) existingGroup.remove();
 
-    const saved = JSON.parse(localStorage.getItem("saved_scenarios") || "[]");
+    const saved = JSON.parse(readStorage("saved_scenarios") || "[]");
     if (saved.length > 0) {
         const optgroup = document.createElement("optgroup");
         optgroup.id = "optgroup-custom-scenarios";
@@ -2003,8 +2025,8 @@ function downloadPdfReport() {
     await loadLanguageCatalog(currentLang);
     loadSavedScenariosIntoDropdown();
 
-    const activeScenarioId = localStorage.getItem("active_scenario");
-    if (activeScenarioId) {
+    const activeScenarioId = readStorage("active_scenario");
+    if (activeScenarioId && !isEmbedded) {
         localStorage.removeItem("active_scenario");
         const select = document.getElementById("variant-dropdown");
         if (select) {
@@ -2012,8 +2034,9 @@ function downloadPdfReport() {
             handleVariantDropdownChange();
         }
     } else {
-        document.getElementById("variant-dropdown").value = "standard";
-        handleVariantDropdownChange();
+        const variant = isEmbedded ? embedParams.get("variant") : null;
+        document.getElementById("variant-dropdown").value = presetFiles.has(variant) ? variant : "standard";
+        await handleVariantDropdownChange(isEmbedded ? embedParams.get("fen") : null);
     }
 
     checkServerHealth();
@@ -2021,7 +2044,7 @@ function downloadPdfReport() {
     window.addEventListener("storage", (e) => {
         if (e.key === "saved_scenarios") {
             loadSavedScenariosIntoDropdown();
-        } else if (e.key === "active_scenario" && e.newValue) {
+        } else if (!isEmbedded && e.key === "active_scenario" && e.newValue) {
             loadSavedScenariosIntoDropdown();
             const select = document.getElementById("variant-dropdown");
             if (select) {
@@ -2029,7 +2052,7 @@ function downloadPdfReport() {
                 handleVariantDropdownChange();
             }
             localStorage.removeItem("active_scenario");
-        } else if (e.key === "app_lang" && e.newValue && e.newValue !== currentLang) {
+        } else if (!isEmbedded && e.key === "app_lang" && e.newValue && e.newValue !== currentLang) {
             loadLanguageCatalog(e.newValue);
         }
     });

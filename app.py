@@ -1,6 +1,7 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 import subprocess
+import tempfile
 import time
 import os
 import zipfile
@@ -12,8 +13,8 @@ app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-VARIANTS_DIR = "/tmp" if os.name != "nt" else BASE_DIR
-DEFAULT_VARIANTS_PATH = os.path.join(BASE_DIR, "variants.ini")
+VARIANTS_DIR = tempfile.gettempdir()
+DEFAULT_VARIANTS_PATH = os.path.join(BASE_DIR, "ini", "variants.ini")
 
 
 def _resolve_engine_path():
@@ -260,6 +261,20 @@ def _clamp_int(raw_value, default_val, min_val, max_val):
     except (ValueError, TypeError):
         parsed = default_val
     return max(min_val, min(parsed, max_val))
+
+
+@app.route("/index.html")
+@app.route("/embed-demo.html")
+@app.route("/scenarios.html")
+@app.route("/widget.js")
+def frontend():
+    return send_from_directory(BASE_DIR, request.path.lstrip("/"))
+
+
+@app.route("/ini/<filename>")
+@app.route("/lang/<filename>")
+def frontend_data(filename):
+    return send_from_directory(os.path.join(BASE_DIR, request.path.split("/")[1]), filename)
 
 
 @app.route("/")
